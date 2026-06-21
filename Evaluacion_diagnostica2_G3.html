@@ -1,0 +1,1341 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico 2 — Evaluación Interactiva</title>
+
+<!-- ══════════════════════════════════════════════
+     🔧 CONFIGURACIÓN — EDITAR AQUÍ
+     Pega la URL de tu Web App de Google Apps Script
+════════════════════════════════════════════════ -->
+<script>
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/TU_DEPLOYMENT_ID_AQUI/exec";
+  const NOMBRE_EVALUACION = "Diagnostico 2";   // Columna donde se guardará la nota
+  const TIEMPO_LIMITE_MIN = 10;                // Minutos para el examen
+</script>
+
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+
+<style>
+/* ══ TOKENS ══ */
+:root {
+  --bg:       #0a1628;
+  --surface:  #0f2044;
+  --surface2: #162a58;
+  --card:     #111e3c;
+  --border:   #1e3464;
+  --border2:  #243d77;
+  --gold:     #f5a623;
+  --gold2:    #ffd166;
+  --blue:     #4a8fe8;
+  --blue2:    #6ba3f0;
+  --green:    #00c48c;
+  --red:      #ff4d6d;
+  --yellow:   #ffd166;
+  --text:     #e8edf8;
+  --muted:    #7b92bc;
+  --radius:   16px;
+  --shadow:   0 8px 32px rgba(0,0,0,.45);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 60% at 20% 0%, rgba(74,143,232,.08) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(245,166,35,.05) 0%, transparent 60%);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
+}
+
+/* ══ SCREEN SYSTEM ══ */
+.screen { display: none; flex-direction: column; min-height: 100vh; }
+.screen.active { display: flex; }
+
+/* ══ HEADER COMPARTIDO ══ */
+.app-header {
+  background: rgba(15, 32, 68, .95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.logo-wrap { display: flex; align-items: center; gap: 12px; }
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.logo-text { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; }
+.logo-sub  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+/* ══ ████  PANTALLA 1: LOGIN  ████ ══ */
+#screen-login {
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+.login-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 40px 36px;
+  width: 100%;
+  max-width: 440px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+.login-card::before {
+  content: '';
+  position: absolute;
+  top: -80px; left: 50%;
+  transform: translateX(-50%);
+  width: 300px; height: 200px;
+  background: radial-gradient(ellipse, rgba(245,166,35,.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+.login-icon {
+  width: 64px; height: 64px;
+  background: linear-gradient(135deg, rgba(245,166,35,.2), rgba(74,143,232,.2));
+  border: 1.5px solid rgba(245,166,35,.4);
+  border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  margin: 0 auto 20px;
+}
+.login-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px; font-weight: 700;
+  text-align: center;
+  color: #fff;
+  margin-bottom: 6px;
+}
+.login-subtitle {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 28px;
+  line-height: 1.5;
+}
+.eval-badge {
+  display: inline-block;
+  background: rgba(245,166,35,.15);
+  border: 1px solid rgba(245,166,35,.35);
+  color: var(--gold);
+  font-size: 11px; font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 99px;
+  margin-bottom: 12px;
+}
+.form-group { margin-bottom: 18px; }
+.form-label {
+  display: block;
+  font-size: 12px; font-weight: 600;
+  color: var(--muted);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.form-input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1.5px solid var(--border2);
+  border-radius: 12px;
+  padding: 14px 16px;
+  color: var(--text);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-align: center;
+  transition: border-color .2s, box-shadow .2s;
+  outline: none;
+}
+.form-input::placeholder { color: var(--muted); font-weight: 400; letter-spacing: normal; font-size: 14px; }
+.form-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(245,166,35,.15);
+}
+.btn-primary {
+  width: 100%;
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold2) 100%);
+  color: #0a1628;
+  border: none;
+  border-radius: 12px;
+  padding: 15px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity .2s, transform .15s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-primary:hover:not(:disabled) { opacity: .92; transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+.alert {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 16px;
+  display: none;
+}
+.alert.error   { background: rgba(255,77,109,.1); border: 1px solid rgba(255,77,109,.3); color: #ff8fa3; }
+.alert.warning { background: rgba(255,209,102,.1); border: 1px solid rgba(255,209,102,.3); color: var(--yellow); }
+.alert.success { background: rgba(0,196,140,.1);   border: 1px solid rgba(0,196,140,.3);   color: #4ecca3; }
+.alert.show    { display: block; }
+
+/* Spinner */
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid rgba(10,22,40,.3);
+  border-top-color: #0a1628;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  display: none;
+}
+.spinner.show { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ══ ████  PANTALLA 2: CONFIRMACIÓN  ████ ══ */
+#screen-confirm {
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+.confirm-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 36px 32px;
+  width: 100%;
+  max-width: 480px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.student-avatar {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--blue), var(--blue2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  margin: 0 auto 16px;
+  border: 3px solid rgba(74,143,232,.4);
+}
+.student-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px; font-weight: 700;
+  color: #fff;
+}
+.student-ci {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+  margin-bottom: 20px;
+}
+.info-box {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 24px;
+  text-align: left;
+}
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.info-row:last-child { border-bottom: none; }
+.info-row .lbl { color: var(--muted); }
+.info-row .val { color: var(--text); font-weight: 600; }
+.info-row .val.gold { color: var(--gold); }
+
+.btn-secondary {
+  background: transparent;
+  border: 1.5px solid var(--border2);
+  border-radius: 12px;
+  padding: 12px 24px;
+  color: var(--muted);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all .2s;
+  margin-right: 10px;
+}
+.btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+
+/* ══ ████  PANTALLA 3: EXAMEN  ████ ══ */
+#screen-exam { flex-direction: column; }
+
+/* Timer bar */
+.timer-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: sticky; top: 57px; z-index: 90;
+}
+.timer-display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Space Grotesk', sans-serif;
+}
+.timer-icon { font-size: 18px; }
+.timer-num {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--green);
+  transition: color .3s;
+  min-width: 60px;
+}
+.timer-num.warning { color: var(--yellow); }
+.timer-num.danger  { color: var(--red); animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+.timer-label { font-size: 12px; color: var(--muted); }
+
+.timer-track {
+  flex: 1;
+  max-width: 320px;
+  height: 6px;
+  background: var(--border);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.timer-progress {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green), var(--blue));
+  border-radius: 99px;
+  transition: width .9s linear, background .5s;
+  width: 100%;
+}
+.timer-progress.warning { background: linear-gradient(90deg, var(--yellow), var(--gold)); }
+.timer-progress.danger  { background: linear-gradient(90deg, var(--red), #ff8fa3); }
+
+.exam-meta {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+.exam-meta strong { color: var(--text); }
+
+/* Exam body */
+.exam-body {
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+  width: 100%;
+}
+
+.exam-header {
+  margin-bottom: 24px;
+}
+.exam-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px; font-weight: 700;
+  color: #fff;
+  margin-bottom: 4px;
+}
+.exam-subtitle { font-size: 13px; color: var(--muted); }
+
+/* Progress pills */
+.progress-pills {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.pill {
+  width: 36px; height: 8px;
+  border-radius: 99px;
+  background: var(--border);
+  transition: background .3s;
+}
+.pill.done { background: var(--blue); }
+
+/* Question cards */
+.q-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 20px;
+  transition: border-color .2s;
+}
+.q-card.answered { border-color: rgba(74,143,232,.5); }
+
+.q-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 20px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.q-badge {
+  flex-shrink: 0;
+  min-width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--surface2);
+  border: 1.5px solid var(--border2);
+  color: var(--muted);
+  font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Space Grotesk', sans-serif;
+  transition: all .2s;
+}
+.q-card.answered .q-badge {
+  background: rgba(74,143,232,.2);
+  border-color: var(--blue);
+  color: var(--blue2);
+}
+.q-stem { font-size: 14.5px; line-height: 1.65; flex: 1; }
+.q-formula {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 12px 18px;
+  margin-top: 12px;
+  text-align: center;
+  font-size: 15px;
+}
+
+.q-options {
+  padding: 14px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border2);
+  background: rgba(22,42,88,.6);
+  cursor: pointer;
+  transition: border-color .18s, background .18s, transform .1s;
+  user-select: none;
+}
+.opt:hover { border-color: rgba(74,143,232,.5); background: rgba(74,143,232,.08); }
+.opt:active { transform: scale(.99); }
+.opt input { display: none; }
+.opt-letter {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border2);
+  color: var(--muted);
+  font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: all .18s;
+  font-family: 'Space Grotesk', sans-serif;
+}
+.opt-text { font-size: 14px; color: var(--muted); flex: 1; transition: color .18s; }
+
+.opt.selected { border-color: var(--blue); background: rgba(74,143,232,.12); }
+.opt.selected .opt-letter { background: var(--blue); border-color: var(--blue); color: #fff; }
+.opt.selected .opt-text { color: var(--text); }
+
+/* Post-submit states */
+.opt.correct  { border-color: var(--green) !important; background: rgba(0,196,140,.1) !important; pointer-events: none; }
+.opt.correct .opt-letter { background: var(--green) !important; border-color: var(--green) !important; color: #fff !important; }
+.opt.correct .opt-text   { color: var(--green) !important; }
+
+.opt.wrong    { border-color: var(--red) !important; background: rgba(255,77,109,.1) !important; pointer-events: none; }
+.opt.wrong .opt-letter   { background: var(--red) !important; border-color: var(--red) !important; color: #fff !important; }
+.opt.wrong .opt-text     { color: var(--red) !important; }
+
+.opt.disabled { cursor: default; pointer-events: none; }
+
+/* Explanation */
+.explanation {
+  margin: 0 20px 16px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  display: none;
+}
+.explanation.correct { background: rgba(0,196,140,.08); border: 1px solid rgba(0,196,140,.25); color: #4ecca3; }
+.explanation.wrong   { background: rgba(255,77,109,.08); border: 1px solid rgba(255,77,109,.25); color: #ff8fa3; }
+.explanation .exp-label { font-weight: 700; margin-bottom: 6px; display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+
+/* ══ SUBMIT AREA ══ */
+.submit-area {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: sticky;
+  bottom: 0;
+  z-index: 80;
+}
+.submit-status {
+  font-size: 13px;
+  color: var(--muted);
+}
+.submit-status strong { color: var(--text); }
+
+.btn-calificar {
+  background: linear-gradient(135deg, var(--blue) 0%, var(--blue2) 100%);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 13px 28px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px; font-weight: 700;
+  cursor: pointer;
+  transition: opacity .2s, transform .15s;
+  display: flex; align-items: center; gap: 8px;
+}
+.btn-calificar:hover:not(:disabled) { opacity: .9; transform: translateY(-1px); }
+.btn-calificar:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+/* ══ ████  PANTALLA 4: RESULTADOS  ████ ══ */
+#screen-result {
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+.result-wrap {
+  max-width: 560px;
+  width: 100%;
+}
+.result-hero {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 36px 28px;
+  text-align: center;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+.result-hero::before {
+  content: '';
+  position: absolute;
+  top: -60px; left: 50%;
+  transform: translateX(-50%);
+  width: 350px; height: 200px;
+  background: radial-gradient(ellipse, rgba(245,166,35,.1) 0%, transparent 70%);
+  pointer-events: none;
+}
+.result-emoji { font-size: 52px; margin-bottom: 12px; }
+.result-score-big {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 68px; font-weight: 700;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.result-of { font-size: 18px; color: var(--muted); margin-top: 4px; }
+.result-student-name {
+  font-size: 16px; font-weight: 600;
+  color: var(--text);
+  margin: 16px 0 4px;
+}
+.result-ci-tag { font-size: 12px; color: var(--muted); }
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+.res-stat {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 14px 8px;
+  text-align: center;
+}
+.res-stat .rv { font-size: 24px; font-weight: 700; font-family: 'Space Grotesk', sans-serif; }
+.res-stat .rk { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-top: 2px; }
+.rv.green  { color: var(--green); }
+.rv.red    { color: var(--red); }
+.rv.yellow { color: var(--yellow); }
+
+.result-msg-box {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  margin-bottom: 20px;
+}
+
+/* Guardar nota */
+.save-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.save-title {
+  font-size: 13px; font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase; letter-spacing: .06em;
+  margin-bottom: 14px;
+}
+.btn-guardar {
+  width: 100%;
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold2) 100%);
+  color: #0a1628;
+  border: none;
+  border-radius: 12px;
+  padding: 15px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px; font-weight: 700;
+  cursor: pointer;
+  transition: opacity .2s, transform .15s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-guardar:hover:not(:disabled) { opacity: .9; transform: translateY(-1px); }
+.btn-guardar:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+.save-status {
+  margin-top: 12px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted);
+  min-height: 20px;
+}
+.save-status.ok  { color: var(--green); }
+.save-status.err { color: var(--red); }
+
+.btn-volver {
+  width: 100%;
+  background: transparent;
+  border: 1.5px solid var(--border2);
+  border-radius: 12px;
+  padding: 13px;
+  color: var(--muted);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all .2s;
+  margin-top: 10px;
+}
+.btn-volver:hover { border-color: var(--muted); color: var(--text); }
+
+/* ══ MODAL TIME UP ══ */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.7);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 36px 28px;
+  max-width: 380px;
+  width: 100%;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.modal-icon { font-size: 48px; margin-bottom: 12px; }
+.modal-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px; font-weight: 700;
+  color: var(--red);
+  margin-bottom: 10px;
+}
+.modal-text { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+
+/* ══ RESPONSIVE ══ */
+@media (max-width: 500px) {
+  .login-card, .confirm-card { padding: 28px 20px; }
+  .timer-track { display: none; }
+  .submit-area { flex-direction: column; }
+  .result-grid { grid-template-columns: repeat(3, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     MODAL — TIEMPO AGOTADO
+════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-timeout">
+  <div class="modal-box">
+    <div class="modal-icon">⏰</div>
+    <div class="modal-title">¡Tiempo Agotado!</div>
+    <div class="modal-text">Los 10 minutos han concluido. El sistema calificará automáticamente con las respuestas registradas hasta este momento.</div>
+    <button class="btn-primary" onclick="cerrarModalYCalificar()">Ver mi resultado →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PANTALLA 1 — LOGIN / CI
+════════════════════════════════════════ -->
+<div class="screen active" id="screen-login">
+  <header class="app-header">
+    <div class="logo-wrap">
+      <div class="logo-icon">📐</div>
+      <div>
+        <div class="logo-text">Sistema de Evaluación</div>
+        <div class="logo-sub">Matemática · Informática</div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);text-align:right;">
+      <strong style="color:var(--gold);">DIAGNÓSTICO 2</strong><br>Evaluación interactiva
+    </div>
+  </header>
+
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px;">
+    <div class="login-card">
+      <div style="text-align:center;margin-bottom:8px;">
+        <span class="eval-badge">📋 Diagnóstico 2</span>
+      </div>
+      <div class="login-icon">🎓</div>
+      <div class="login-title">Acceso al Examen</div>
+      <div class="login-subtitle">Ingresa tu número de Carnet de Identidad para verificar tu registro y habilitar la evaluación diagnóstica.</div>
+
+      <div class="form-group">
+        <label class="form-label" for="ci-input">Carnet de Identidad (CI)</label>
+        <input
+          type="text"
+          id="ci-input"
+          class="form-input"
+          placeholder="Ej: 1234567"
+          maxlength="15"
+          autocomplete="off"
+          onkeydown="if(event.key==='Enter') verificarCI()"
+        >
+      </div>
+
+      <button class="btn-primary" id="btn-verificar" onclick="verificarCI()">
+        <div class="spinner" id="spinner-login"></div>
+        <span id="btn-verificar-text">Verificar e Iniciar →</span>
+      </button>
+
+      <div class="alert error"   id="alert-error"></div>
+      <div class="alert warning" id="alert-warning"></div>
+      <div class="alert success" id="alert-success"></div>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);text-align:center;line-height:1.7;">
+        ⏱ Duración: <strong style="color:var(--text);">10 minutos</strong> · 
+        📝 Preguntas: <strong style="color:var(--text);">4</strong> · 
+        ✔ Calificación automática
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PANTALLA 2 — CONFIRMACIÓN ESTUDIANTE
+════════════════════════════════════════ -->
+<div class="screen" id="screen-confirm">
+  <header class="app-header">
+    <div class="logo-wrap">
+      <div class="logo-icon">📐</div>
+      <div>
+        <div class="logo-text">Sistema de Evaluación</div>
+        <div class="logo-sub">Matemática · Informática</div>
+      </div>
+    </div>
+  </header>
+
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px;">
+    <div class="confirm-card">
+      <div class="student-avatar">👤</div>
+      <div class="student-name" id="conf-nombre">—</div>
+      <div class="student-ci" id="conf-ci">CI: —</div>
+
+      <div class="info-box">
+        <div class="info-row">
+          <span class="lbl">Evaluación</span>
+          <span class="val gold">Diagnóstico 2</span>
+        </div>
+        <div class="info-row">
+          <span class="lbl">Tiempo límite</span>
+          <span class="val">10 minutos</span>
+        </div>
+        <div class="info-row">
+          <span class="lbl">Total de preguntas</span>
+          <span class="val">4 preguntas</span>
+        </div>
+        <div class="info-row">
+          <span class="lbl">Puntuación máxima</span>
+          <span class="val">100 puntos</span>
+        </div>
+        <div class="info-row" id="conf-estado-row">
+          <span class="lbl">Estado</span>
+          <span class="val" id="conf-estado">—</span>
+        </div>
+      </div>
+
+      <div class="alert warning show" style="margin-top:0;margin-bottom:20px;">
+        ⚠️ Una vez iniciado el examen, el temporizador no se puede pausar. Asegúrate de estar listo antes de comenzar.
+      </div>
+
+      <div style="display:flex;gap:10px;">
+        <button class="btn-secondary" onclick="irALogin()">← Regresar</button>
+        <button class="btn-primary" style="flex:1;" id="btn-iniciar" onclick="iniciarExamen()">
+          🚀 Iniciar Examen
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PANTALLA 3 — EXAMEN
+════════════════════════════════════════ -->
+<div class="screen" id="screen-exam">
+  <header class="app-header">
+    <div class="logo-wrap">
+      <div class="logo-icon">📐</div>
+      <div>
+        <div class="logo-text">Diagnóstico 2</div>
+        <div class="logo-sub" id="exam-student-label">Estudiante</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Timer sticky -->
+  <div class="timer-bar">
+    <div class="timer-display">
+      <span class="timer-icon">⏱</span>
+      <div>
+        <div class="timer-num" id="timer-display">10:00</div>
+        <div class="timer-label">tiempo restante</div>
+      </div>
+    </div>
+    <div class="timer-track">
+      <div class="timer-progress" id="timer-progress"></div>
+    </div>
+    <div class="exam-meta">
+      Respondidas: <strong id="meta-answered">0</strong> / <strong>4</strong>
+    </div>
+  </div>
+
+  <!-- Questions -->
+  <div class="exam-body">
+    <div class="exam-header">
+      <div class="exam-title">Evaluación Diagnóstica 2 — Fracciones y Expresiones</div>
+      <div class="exam-subtitle">Selecciona la respuesta correcta para cada pregunta</div>
+    </div>
+
+    <!-- Progreso visual -->
+    <div class="progress-pills">
+      <div class="pill" id="pill-0"></div>
+      <div class="pill" id="pill-1"></div>
+      <div class="pill" id="pill-2"></div>
+      <div class="pill" id="pill-3"></div>
+    </div>
+
+    <!-- ── PREGUNTA 1 ── -->
+    <div class="q-card" id="qcard-0">
+      <div class="q-head">
+        <div class="q-badge">1</div>
+        <div class="q-stem">
+          Un hospital dispone de \(\dfrac{9}{10}\) de litro de una solución. Se emplea \(\dfrac{1}{5}\) en urgencias y \(\dfrac{1}{4}\) en terapia intensiva. Del resto, \(\dfrac{2}{3}\) se distribuye en ampollas. ¿Qué fracción del litro <em>original</em> se distribuye en ampollas?
+        </div>
+      </div>
+      <div class="q-options" data-q="0" data-correct="c">
+        <label class="opt"><input type="radio" name="q0" value="a"><span class="opt-letter">A</span><span class="opt-text">\(\dfrac{7}{20}\)</span></label>
+        <label class="opt"><input type="radio" name="q0" value="b"><span class="opt-letter">B</span><span class="opt-text">\(\dfrac{11}{30}\)</span></label>
+        <label class="opt"><input type="radio" name="q0" value="c"><span class="opt-letter">C</span><span class="opt-text">\(\dfrac{3}{10}\)</span></label>
+        <label class="opt"><input type="radio" name="q0" value="d"><span class="opt-letter">D</span><span class="opt-text">\(\dfrac{1}{4}\)</span></label>
+      </div>
+      <div class="explanation" id="exp-0">
+        <span class="exp-label">💡 Resolución</span>
+        Total disponible: \(\frac{9}{10}\). Usado: \(\frac{1}{5}+\frac{1}{4} = \frac{4+5}{20}=\frac{9}{20}\). 
+        Resto: \(\frac{9}{10}-\frac{9}{20}=\frac{18-9}{20}=\frac{9}{20}\). 
+        Ampollas: \(\frac{2}{3}\times\frac{9}{20}=\frac{18}{60}=\mathbf{\frac{3}{10}}\).
+      </div>
+    </div>
+
+    <!-- ── PREGUNTA 2 ── -->
+    <div class="q-card" id="qcard-1">
+      <div class="q-head">
+        <div class="q-badge">2</div>
+        <div class="q-stem">
+          Si \(a = \dfrac{3}{4}\) y \(b = \dfrac{2}{5}\), determinar el valor de la división:
+          <div class="q-formula">\(\dfrac{a \div b}{a + b}\)</div>
+        </div>
+      </div>
+      <div class="q-options" data-q="1" data-correct="b">
+        <label class="opt"><input type="radio" name="q1" value="a"><span class="opt-letter">A</span><span class="opt-text">\(\dfrac{15}{46}\)</span></label>
+        <label class="opt"><input type="radio" name="q1" value="b"><span class="opt-letter">B</span><span class="opt-text">\(\dfrac{75}{46}\)</span></label>
+        <label class="opt"><input type="radio" name="q1" value="c"><span class="opt-letter">C</span><span class="opt-text">\(\dfrac{46}{75}\)</span></label>
+        <label class="opt"><input type="radio" name="q1" value="d"><span class="opt-letter">D</span><span class="opt-text">\(\dfrac{23}{20}\)</span></label>
+      </div>
+      <div class="explanation" id="exp-1">
+        <span class="exp-label">💡 Resolución</span>
+        \(a\div b=\frac{3}{4}\div\frac{2}{5}=\frac{3}{4}\times\frac{5}{2}=\frac{15}{8}\). 
+        \(a+b=\frac{3}{4}+\frac{2}{5}=\frac{15+8}{20}=\frac{23}{20}\). 
+        Resultado: \(\frac{15/8}{23/20}=\frac{15}{8}\times\frac{20}{23}=\frac{300}{184}=\mathbf{\frac{75}{46}}\).
+      </div>
+    </div>
+
+    <!-- ── PREGUNTA 3 ── -->
+    <div class="q-card" id="qcard-2">
+      <div class="q-head">
+        <div class="q-badge">3</div>
+        <div class="q-stem">
+          Calcular el valor de la siguiente expresión:
+          <div class="q-formula">\(\dfrac{3}{4} + \dfrac{5}{6} - \dfrac{7}{12} + \dfrac{1}{3}\)</div>
+        </div>
+      </div>
+      <div class="q-options" data-q="2" data-correct="a">
+        <label class="opt"><input type="radio" name="q2" value="a"><span class="opt-letter">A</span><span class="opt-text">\(\dfrac{4}{3}\)</span></label>
+        <label class="opt"><input type="radio" name="q2" value="b"><span class="opt-letter">B</span><span class="opt-text">\(\dfrac{7}{6}\)</span></label>
+        <label class="opt"><input type="radio" name="q2" value="c"><span class="opt-letter">C</span><span class="opt-text">\(\dfrac{5}{4}\)</span></label>
+        <label class="opt"><input type="radio" name="q2" value="d"><span class="opt-letter">D</span><span class="opt-text">\(\dfrac{11}{12}\)</span></label>
+      </div>
+      <div class="explanation" id="exp-2">
+        <span class="exp-label">💡 Resolución</span>
+        MCM(4,6,12,3) = 12. 
+        \(\frac{9}{12}+\frac{10}{12}-\frac{7}{12}+\frac{4}{12}=\frac{9+10-7+4}{12}=\frac{16}{12}=\mathbf{\frac{4}{3}}\).
+      </div>
+    </div>
+
+    <!-- ── PREGUNTA 4 ── -->
+    <div class="q-card" id="qcard-3">
+      <div class="q-head">
+        <div class="q-badge">4</div>
+        <div class="q-stem">
+          Calcular el valor de la siguiente expresión:
+          <div class="q-formula">\(\left(\dfrac{2}{3}+\dfrac{1}{2}\right)\times\left(\dfrac{3}{4}-\dfrac{1}{6}\right)\div\dfrac{7}{12}\)</div>
+        </div>
+      </div>
+      <div class="q-options" data-q="3" data-correct="d">
+        <label class="opt"><input type="radio" name="q3" value="a"><span class="opt-letter">A</span><span class="opt-text">\(\dfrac{49}{72}\)</span></label>
+        <label class="opt"><input type="radio" name="q3" value="b"><span class="opt-letter">B</span><span class="opt-text">\(\dfrac{7}{8}\)</span></label>
+        <label class="opt"><input type="radio" name="q3" value="c"><span class="opt-letter">C</span><span class="opt-text">\(\dfrac{5}{6}\)</span></label>
+        <label class="opt"><input type="radio" name="q3" value="d"><span class="opt-letter">D</span><span class="opt-text">\(\dfrac{7}{6}\)</span></label>
+      </div>
+      <div class="explanation" id="exp-3">
+        <span class="exp-label">💡 Resolución</span>
+        Paso 1: \(\frac{2}{3}+\frac{1}{2}=\frac{4+3}{6}=\frac{7}{6}\). 
+        Paso 2: \(\frac{3}{4}-\frac{1}{6}=\frac{9-2}{12}=\frac{7}{12}\). 
+        Paso 3: \(\frac{7}{6}\times\frac{7}{12}\div\frac{7}{12}=\frac{7}{6}\times\frac{7}{12}\times\frac{12}{7}=\mathbf{\frac{7}{6}}\).
+      </div>
+    </div>
+
+  </div><!-- /exam-body -->
+
+  <!-- Submit bar sticky -->
+  <div class="submit-area">
+    <div class="submit-status">
+      Respondidas: <strong id="answered-count">0</strong> de 4
+    </div>
+    <button class="btn-calificar" id="btn-calificar" onclick="calificarExamen()" disabled>
+      ✔ Calificar Examen
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PANTALLA 4 — RESULTADOS
+════════════════════════════════════════ -->
+<div class="screen" id="screen-result">
+  <header class="app-header">
+    <div class="logo-wrap">
+      <div class="logo-icon">📐</div>
+      <div>
+        <div class="logo-text">Resultado Final</div>
+        <div class="logo-sub">Diagnóstico 2</div>
+      </div>
+    </div>
+  </header>
+
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px;">
+    <div class="result-wrap">
+
+      <div class="result-hero">
+        <div class="result-emoji" id="res-emoji">🎓</div>
+        <div class="result-score-big" id="res-score-big">0</div>
+        <div class="result-of">puntos de 100</div>
+        <div class="result-student-name" id="res-nombre">—</div>
+        <div class="result-ci-tag" id="res-ci">CI: —</div>
+
+        <div class="result-grid">
+          <div class="res-stat"><div class="rv green" id="r-correctas">0</div><div class="rk">Correctas</div></div>
+          <div class="res-stat"><div class="rv red"   id="r-incorrectas">0</div><div class="rk">Incorrectas</div></div>
+          <div class="res-stat"><div class="rv yellow" id="r-tiempo">—</div><div class="rk">Tiempo usado</div></div>
+        </div>
+
+        <div class="result-msg-box" id="res-mensaje">—</div>
+      </div>
+
+      <!-- Guardar nota -->
+      <div class="save-card">
+        <div class="save-title">💾 Registrar nota en Google Sheets</div>
+        <button class="btn-guardar" id="btn-guardar" onclick="guardarNota()">
+          <div class="spinner" id="spinner-save"></div>
+          <span id="btn-guardar-text">Guardar mi nota (Diagnóstico 2)</span>
+        </button>
+        <div class="save-status" id="save-status"></div>
+      </div>
+
+      <button class="btn-volver" onclick="irALogin()">← Nueva sesión / Cambiar usuario</button>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════ -->
+<script>
+// ── Estado global ──
+let estadoApp = {
+  ci: "",
+  nombres: "",
+  apPaterno: "",
+  apMaterno: "",
+  nombreCompleto: "",
+  timerInterval: null,
+  segundosRestantes: TIEMPO_LIMITE_MIN * 60,
+  segundosTotales:   TIEMPO_LIMITE_MIN * 60,
+  respondidas: 0,
+  totalPreguntas: 4,
+  calificado: false,
+  puntaje: 0,
+  notaGuardada: false,
+  tiempoUsado: "",
+};
+
+// ── Navegación entre pantallas ──
+function mostrarPantalla(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function irALogin() {
+  resetearExamen();
+  mostrarPantalla('screen-login');
+  document.getElementById('ci-input').value = '';
+  ocultarAlertas();
+}
+
+// ── PASO 1: Verificar CI ──
+async function verificarCI() {
+  const ci = document.getElementById('ci-input').value.trim();
+  if (!ci) {
+    mostrarAlerta('error', 'Por favor ingresa tu número de carnet de identidad.');
+    return;
+  }
+
+  setLoginLoading(true);
+  ocultarAlertas();
+
+  try {
+    const url = `${APPS_SCRIPT_URL}?action=verificar&ci=${encodeURIComponent(ci)}`;
+    const resp = await fetch(url);
+    const data = await resp.json();
+
+    if (!data.ok) {
+      mostrarAlerta('error', '❌ ' + data.mensaje);
+      setLoginLoading(false);
+      return;
+    }
+
+    // Guardar datos del estudiante
+    estadoApp.ci            = ci;
+    estadoApp.nombres       = data.nombres || "";
+    estadoApp.apPaterno     = data.apPaterno || "";
+    estadoApp.apMaterno     = data.apMaterno || "";
+    estadoApp.nombreCompleto = `${data.nombres} ${data.apPaterno} ${data.apMaterno}`.trim();
+
+    // Rellenar pantalla confirmación
+    document.getElementById('conf-nombre').textContent = estadoApp.nombreCompleto;
+    document.getElementById('conf-ci').textContent     = `CI: ${ci}`;
+
+    if (data.yaEvaluado) {
+      document.getElementById('conf-estado').textContent = `Ya evaluado (nota: ${data.notaPrevia})`;
+      document.getElementById('conf-estado').style.color = 'var(--yellow)';
+      document.getElementById('btn-iniciar').textContent = '🔄 Volver a rendir';
+    } else {
+      document.getElementById('conf-estado').textContent = '✔ Habilitado para rendir';
+      document.getElementById('conf-estado').style.color = 'var(--green)';
+    }
+
+    setLoginLoading(false);
+    mostrarPantalla('screen-confirm');
+
+  } catch (err) {
+    mostrarAlerta('error', '⚠️ Error de conexión con el servidor. Verifica tu conexión e intenta de nuevo.\n' + err.message);
+    setLoginLoading(false);
+  }
+}
+
+function setLoginLoading(state) {
+  document.getElementById('btn-verificar').disabled = state;
+  document.getElementById('spinner-login').classList.toggle('show', state);
+  document.getElementById('btn-verificar-text').textContent = state ? 'Verificando...' : 'Verificar e Iniciar →';
+}
+
+function ocultarAlertas() {
+  ['alert-error','alert-warning','alert-success'].forEach(id => {
+    document.getElementById(id).classList.remove('show');
+  });
+}
+function mostrarAlerta(tipo, msg) {
+  ocultarAlertas();
+  const el = document.getElementById(`alert-${tipo}`);
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+// ── PASO 2: Iniciar examen ──
+function iniciarExamen() {
+  document.getElementById('exam-student-label').textContent =
+    estadoApp.nombreCompleto + ' · CI: ' + estadoApp.ci;
+
+  resetearExamen();
+  mostrarPantalla('screen-exam');
+  iniciarTimer();
+  iniciarSeleccion();
+
+  if (window.MathJax) MathJax.typesetPromise();
+}
+
+// ── Timer 10 minutos ──
+function iniciarTimer() {
+  estadoApp.segundosRestantes = estadoApp.segundosTotales;
+  actualizarVistaTimer();
+
+  estadoApp.timerInterval = setInterval(() => {
+    estadoApp.segundosRestantes--;
+    actualizarVistaTimer();
+
+    if (estadoApp.segundosRestantes <= 0) {
+      clearInterval(estadoApp.timerInterval);
+      document.getElementById('modal-timeout').classList.add('show');
+    }
+  }, 1000);
+}
+
+function actualizarVistaTimer() {
+  const s   = estadoApp.segundosRestantes;
+  const m   = Math.floor(s / 60);
+  const ss  = s % 60;
+  const str = `${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+  const pct = (s / estadoApp.segundosTotales) * 100;
+
+  const disp = document.getElementById('timer-display');
+  const prog = document.getElementById('timer-progress');
+
+  disp.textContent = str;
+  prog.style.width = pct + '%';
+
+  disp.className = 'timer-num';
+  prog.className = 'timer-progress';
+
+  if (s <= 60) {
+    disp.classList.add('danger');
+    prog.classList.add('danger');
+  } else if (s <= 180) {
+    disp.classList.add('warning');
+    prog.classList.add('warning');
+  }
+}
+
+function cerrarModalYCalificar() {
+  document.getElementById('modal-timeout').classList.remove('show');
+  calificarExamen();
+}
+
+// ── Manejo de opciones ──
+function iniciarSeleccion() {
+  document.querySelectorAll('.q-options').forEach(opts => {
+    opts.querySelectorAll('.opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        if (estadoApp.calificado) return;
+        const q = opts.dataset.q;
+        const yaRespondida = !!opts.querySelector('.opt.selected');
+
+        opts.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+        opt.querySelector('input').checked = true;
+
+        if (!yaRespondida) {
+          estadoApp.respondidas++;
+          document.getElementById(`qcard-${q}`).classList.add('answered');
+          document.getElementById(`pill-${q}`).classList.add('done');
+          document.getElementById('meta-answered').textContent = estadoApp.respondidas;
+          document.getElementById('answered-count').textContent = estadoApp.respondidas;
+
+          if (estadoApp.respondidas >= estadoApp.totalPreguntas) {
+            document.getElementById('btn-calificar').disabled = false;
+          }
+        }
+      });
+    });
+  });
+}
+
+// ── PASO 3: Calificar ──
+function calificarExamen() {
+  if (estadoApp.calificado) return;
+  estadoApp.calificado = true;
+  clearInterval(estadoApp.timerInterval);
+
+  const segsUsados = estadoApp.segundosTotales - estadoApp.segundosRestantes;
+  const mu = Math.floor(segsUsados / 60);
+  const ms = segsUsados % 60;
+  estadoApp.tiempoUsado = `${String(mu).padStart(2,'0')}:${String(ms).padStart(2,'0')}`;
+
+  let correctas = 0;
+
+  document.querySelectorAll('.q-options').forEach((opts, i) => {
+    const correct   = opts.dataset.correct;
+    const selected  = opts.querySelector('input:checked');
+    const selVal    = selected ? selected.value : null;
+    const exp       = document.getElementById(`exp-${i}`);
+
+    opts.querySelectorAll('.opt').forEach(opt => {
+      opt.classList.add('disabled');
+      const v = opt.querySelector('input').value;
+      if (v === correct) opt.classList.add('correct');
+      else if (v === selVal) opt.classList.add('wrong');
+    });
+
+    if (selVal === correct) {
+      correctas++;
+      exp.classList.add('correct');
+    } else {
+      exp.classList.add('wrong');
+    }
+    exp.style.display = 'block';
+  });
+
+  estadoApp.puntaje = Math.round((correctas / estadoApp.totalPreguntas) * 100);
+  const incorrectas = estadoApp.totalPreguntas - correctas;
+
+  // Rellenar pantalla resultado
+  document.getElementById('res-score-big').textContent  = estadoApp.puntaje;
+  document.getElementById('res-nombre').textContent     = estadoApp.nombreCompleto;
+  document.getElementById('res-ci').textContent         = `CI: ${estadoApp.ci}`;
+  document.getElementById('r-correctas').textContent    = correctas;
+  document.getElementById('r-incorrectas').textContent  = incorrectas;
+  document.getElementById('r-tiempo').textContent       = estadoApp.tiempoUsado;
+
+  let emoji = '📝', msg = '';
+  const p = estadoApp.puntaje;
+  if (p === 100) { emoji = '🏆'; msg = '¡Perfecto! Demostraste un dominio completo de las operaciones con fracciones. ¡Resultado sobresaliente!'; }
+  else if (p >= 75)  { emoji = '⭐'; msg = '¡Muy bien! Tienes una sólida comprensión de fracciones. Revisa los ejercicios donde cometiste errores para reforzar.'; }
+  else if (p >= 50)  { emoji = '👍'; msg = 'Resultado aprobado. Hay aspectos de fracciones que necesitan más práctica. Repasa operaciones con denominadores distintos.'; }
+  else               { emoji = '📖'; msg = 'Necesitas reforzar las operaciones con fracciones. No te desanimes: con práctica constante mejorarás. ¡Sigue adelante!'; }
+
+  document.getElementById('res-emoji').textContent   = emoji;
+  document.getElementById('res-mensaje').textContent = msg;
+
+  if (window.MathJax) MathJax.typesetPromise();
+
+  setTimeout(() => mostrarPantalla('screen-result'), 400);
+}
+
+// ── PASO 4: Guardar nota en Google Sheets ──
+async function guardarNota() {
+  if (estadoApp.notaGuardada) return;
+  setSaveLoading(true);
+
+  try {
+    const url = `${https://script.google.com/macros/s/AKfycbz6Cl5DqoX6nsh_mICwqOje-UNJ_Q8qShGVuYmo-9FPjKstLHBojeZ_4cCe6nzrA9Ha3A/exec}?action=guardar&ci=${encodeURIComponent(estadoApp.ci)}&nota=${estadoApp.puntaje}`;
+    const resp = await fetch(url);
+    const data = await resp.json();
+
+    if (data.ok) {
+      estadoApp.notaGuardada = true;
+      document.getElementById('save-status').textContent = `✅ Nota guardada: ${data.nota} pts · Promedio actualizado: ${data.promedio}`;
+      document.getElementById('save-status').className = 'save-status ok';
+      document.getElementById('btn-guardar').disabled = true;
+      document.getElementById('btn-guardar-text').textContent = '✔ Nota guardada correctamente';
+    } else {
+      document.getElementById('save-status').textContent = '❌ ' + data.mensaje;
+      document.getElementById('save-status').className = 'save-status err';
+      setSaveLoading(false);
+    }
+  } catch(err) {
+    document.getElementById('save-status').textContent = '⚠️ Error de conexión. Intenta de nuevo.';
+    document.getElementById('save-status').className = 'save-status err';
+    setSaveLoading(false);
+  }
+}
+
+function setSaveLoading(state) {
+  document.getElementById('btn-guardar').disabled = state;
+  document.getElementById('spinner-save').classList.toggle('show', state);
+  document.getElementById('btn-guardar-text').textContent = state ? 'Guardando...' : 'Guardar mi nota (Diagnóstico 2)';
+}
+
+// ── Reset general ──
+function resetearExamen() {
+  clearInterval(estadoApp.timerInterval);
+  estadoApp.respondidas   = 0;
+  estadoApp.calificado    = false;
+  estadoApp.puntaje       = 0;
+  estadoApp.notaGuardada  = false;
+  estadoApp.tiempoUsado   = "";
+  estadoApp.segundosRestantes = estadoApp.segundosTotales;
+
+  document.querySelectorAll('.opt').forEach(o => {
+    o.classList.remove('selected','correct','wrong','disabled');
+    o.querySelector('input').checked = false;
+  });
+  document.querySelectorAll('.q-card').forEach(c => c.classList.remove('answered'));
+  document.querySelectorAll('.explanation').forEach(e => {
+    e.style.display = 'none';
+    e.className = 'explanation';
+  });
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('done'));
+  document.getElementById('btn-calificar').disabled = true;
+  document.getElementById('meta-answered').textContent = '0';
+  document.getElementById('answered-count').textContent = '0';
+  document.getElementById('save-status').textContent = '';
+  document.getElementById('save-status').className = 'save-status';
+  document.getElementById('modal-timeout').classList.remove('show');
+}
+
+// ── Enter en campo CI ──
+document.getElementById('ci-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') verificarCI();
+});
+</script>
+</body>
+</html>
